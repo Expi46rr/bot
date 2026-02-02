@@ -141,17 +141,20 @@ bot.action('pay', async (ctx) => {
     'Сумма: *300 грн*\n' +
     'Карта: `5375 4112 3456 7890`\n' +
     'Получатель: Иван И.\n\n' +
-    'После оплаты нажми кнопку «Я оплатил» 👇',
+    'Выбери действие:',
     {
       parse_mode: 'Markdown',
       reply_markup: {
         inline_keyboard: [
-          [{ text: '✅ Я оплатил', callback_data: 'paid_confirm' }]
+          [{ text: '✅ Я оплатил', callback_data: 'paid_confirm' }],
+          [{ text: '⏳ Оплатить позже', callback_data: 'pay_later' }],
+          [{ text: '🔙 Назад', callback_data: 'back_to_menu' }]
         ]
       }
     }
   );
 });
+
 
 
 bot.action('paid_confirm', (ctx) => {
@@ -160,14 +163,38 @@ bot.action('paid_confirm', (ctx) => {
   const player = data.players.find(p => p.username === username);
   if (!player) return ctx.answerCbQuery('Сначала запишись на игру!');
 
-  if (player.paid) {
-    ctx.answerCbQuery('Ты уже оплатил ✅');
-  } else {
-    player.paid = true;
-    saveData();
-    ctx.answerCbQuery('Отметка предоплаты сохранена 💰');
-  }
+  player.paid = true;
+  saveData();
+  ctx.answerCbQuery('Отметка предоплаты сохранена ✅');
 });
+bot.action('pay_later', (ctx) => {
+  const username = ctx.from.username || ctx.from.first_name;
+
+  const player = data.players.find(p => p.username === username);
+  if (!player) return ctx.answerCbQuery('Сначала запишись на игру!');
+
+  player.paid = false;
+  saveData();
+  ctx.answerCbQuery('Вы выбрали «Оплатить позже» ⏳');
+});
+bot.action('back_to_menu', (ctx) => {
+  ctx.deleteMessage(); // удаляем текущее сообщение с оплатой
+  ctx.reply(
+    '🕵️ Бот записи на игру «Мафия»\n\nВыбери действие:',
+    {
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: '🕵️ Записаться на игру', callback_data: 'join' }],
+          [{ text: '❌ Отменить запись', callback_data: 'leave' }],
+          [{ text: '📋 Список игроков', callback_data: 'list' }],
+          [{ text: '📖 Правила игры', callback_data: 'rules' }],
+          [{ text: '💰 Предоплата', callback_data: 'pay' }]
+        ]
+      }
+    }
+  );
+});
+
 
 
 
